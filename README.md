@@ -10,8 +10,9 @@ A web vulnerability assessment tool that safely evaluates websites for common se
 ✅ **Security Header Analysis** – Detect missing security headers  
 ✅ **Cookie Security Analysis** – Identify insecure cookie attributes  
 ✅ **Sensitive File Exposure Detection** – Find exposed common files  
+✅ **CORS Misconfiguration Detection** – Identify overly permissive CORS policies  
+✅ **Directory Traversal Detection** – Detect potential path traversal vulnerabilities  
 ✅ **Professional Reports** – Generate JSON and HTML scan reports  
-✅ **Risk Scoring** – Calculate overall risk score and classification  
 
 The tool does not exploit vulnerabilities or perform harmful actions. New security checks can be added with minimal modification to the core application.
 
@@ -115,9 +116,6 @@ Findings:
 
   Total: 3
 
-Risk Score: 9
-Risk Rating: Moderate
-
 Reports Generated:
   - reports/scan_report.json
   - reports/scan_report.html
@@ -157,6 +155,22 @@ Only performs simple GET requests (HEAD requests where possible) and does not at
 
 Severity: **HIGH**
 
+### CORS Misconfiguration Check
+Detects overly permissive Cross-Origin Resource Sharing configurations:
+- **Wildcard origin (`*`)** – Allows requests from any origin
+- **Null origin** – Allows requests from sandboxed frames
+
+CORS headers are evaluated at the target URL to identify potentially risky configurations. Specific origin restrictions are considered safe.
+
+Severity: **MEDIUM**
+
+### Directory Traversal Detection
+Safely detects potential directory traversal vulnerabilities in URL parameters. Uses a small, controlled set of harmless traversal patterns (`../`, `..\\`) to test whether input validation appears insufficient.
+
+Only performs path traversal testing without attempting to access sensitive system files. Conservative detection minimizes false positives while identifying URLs that may be vulnerable.
+
+Severity: **HIGH**
+
 ## Reporting
 
 After each scan, the tool generates two report formats in the `reports/` directory:
@@ -170,12 +184,7 @@ Structured data format suitable for integration with other tools:
   "metadata": {
     "target": "https://example.com",
     "scan_timestamp": "2024-01-15T14:30:00.123456",
-    "scanner_version": "Phase 3"
-  },
-  "risk_assessment": {
-    "overall_score": 9,
-    "risk_level": "Moderate",
-    "risk_description": "Notable security risks present"
+    "scanner_version": "Phase 3.1"
   },
   "summary": {
     "critical": 0,
@@ -200,32 +209,25 @@ Structured data format suitable for integration with other tools:
 
 Professional, mobile-friendly report for sharing with stakeholders:
 
-- **Summary section** – Target URL, scan date, finding counts, risk score
+- **Summary section** – Target URL, scan date, finding counts by severity level
+- **Severity definitions** – Clear explanations of Critical, High, Medium, and Low severity levels
 - **Color-coded severity** – High (red), Medium (orange), Low (yellow), Critical (dark red)
 - **Detailed findings** – Each finding displays name, severity, URL, description, and recommendation
 - **Responsive design** – Works on desktop, tablet, and mobile devices
 - **No external dependencies** – Self-contained CSS and HTML
 
-## Risk Scoring
+## Understanding Severity Levels
 
-The risk score is calculated from all findings:
+The scanner categorizes findings into severity levels to help you prioritize remediation:
 
-| Severity | Points |
-| -------- | ------ |
-| Critical | 10     |
-| High     | 5      |
-| Medium   | 3      |
-| Low      | 1      |
+| Level    | Description |
+| -------- | ----------- |
+| **Critical** | Severe vulnerabilities requiring immediate remediation to prevent exploitation |
+| **High** | Issues that may expose sensitive information, significantly increase attack surface, or create substantial security risk |
+| **Medium** | Issues that weaken security posture and should be addressed, but may require additional conditions to be exploited |
+| **Low** | Minor weaknesses, hardening opportunities, or security best-practice recommendations |
 
-**Risk Classification:**
-
-| Score | Rating      | Meaning                              |
-| ----- | ----------- | ------------------------------------ |
-| 0–5   | Low         | Minor security concerns              |
-| 6–15  | Moderate    | Notable security risks present       |
-| 16+   | High        | Significant security issues detected |
-
-The score provides a quick summary of the overall security posture. It is not industry-standard but useful for comparing scans and tracking improvements over time.
+Severity levels are determined by the potential impact and likelihood of exploitation, based on each vulnerability type.
 
 ## Crawler Details
 
@@ -247,7 +249,9 @@ It does not visit subdomains or follow redirects to other hostnames. Redirects a
 │   ├── base_check.py      # Base class for all security checks
 │   ├── security_headers.py # Security header check implementation
 │   ├── cookie_security.py  # Cookie security check implementation
-│   └── sensitive_files.py  # Sensitive file exposure check implementation
+│   ├── sensitive_files.py  # Sensitive file exposure check implementation
+│   ├── cors_check.py       # CORS misconfiguration check implementation
+│   └── directory_traversal.py # Directory traversal detection implementation
 ├── models/                 # Shared data models
 │   ├── __init__.py        # Model exports
 │   └── finding.py         # Finding and severity models
@@ -256,13 +260,15 @@ It does not visit subdomains or follow redirects to other hostnames. Redirects a
 │   ├── report_generator.py # Main report orchestrator
 │   ├── json_report.py      # JSON report formatter
 │   ├── html_report.py      # HTML report formatter
-│   └── risk_scorer.py      # Risk scoring and classification
+│   └── risk_scorer.py      # Risk scoring and classification (internal use)
 ├── tests/                 # Automated tests
 │   ├── test_crawler.py     # Crawler tests
 │   ├── test_finding.py     # Finding model tests
 │   ├── test_security_headers.py  # Security header check tests
 │   ├── test_cookie_security.py   # Cookie security check tests
 │   ├── test_sensitive_files.py   # Sensitive file check tests
+│   ├── test_cors_check.py        # CORS check tests
+│   ├── test_directory_traversal.py # Directory traversal tests
 │   ├── test_risk_scoring.py      # Risk scoring tests
 │   ├── test_json_report.py       # JSON report tests
 │   ├── test_html_report.py       # HTML report tests

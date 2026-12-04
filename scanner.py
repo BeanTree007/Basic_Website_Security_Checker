@@ -11,6 +11,8 @@ import requests
 from checks import (
     CheckTarget,
     CookieSecurityCheck,
+    CorsCheck,
+    DirectoryTraversalCheck,
     SecurityHeadersCheck,
     SensitiveFileExposureCheck,
 )
@@ -62,6 +64,8 @@ def run_security_checks(target_url: str, discovered_urls: list[str], verbose: bo
             SecurityHeadersCheck(),
             CookieSecurityCheck(),
             SensitiveFileExposureCheck(),
+            CorsCheck(),
+            DirectoryTraversalCheck(),
         ]
 
         for check in checks:
