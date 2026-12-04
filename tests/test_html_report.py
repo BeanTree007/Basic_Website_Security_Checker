@@ -23,7 +23,7 @@ class TestHTMLReportGeneration:
             )
 
             assert "example.com" in html
-            assert "No security issues found" in html
+            assert "No security issues" in html
             assert output_path.exists()
 
     def test_generate_with_findings(self):
@@ -86,36 +86,6 @@ class TestHTMLReportGeneration:
             # Should show counts
             assert ">1<" in html  # At least one "1" for critical count
             assert ">3<" in html  # Total count
-
-    def test_html_includes_risk_score(self):
-        """HTML includes risk score and classification."""
-        with TemporaryDirectory() as tmpdir:
-            output_path = Path(tmpdir) / "report.html"
-            findings = [
-                Finding(
-                    name="High Issue",
-                    severity=Severity.HIGH,
-                    url="https://example.com",
-                    description="Test",
-                    recommendation="Test",
-                ),
-                Finding(
-                    name="Medium Issue",
-                    severity=Severity.MEDIUM,
-                    url="https://example.com",
-                    description="Test",
-                    recommendation="Test",
-                ),
-            ]
-            html = HTMLReportGenerator.generate(
-                "https://example.com",
-                findings,
-                output_path,
-            )
-
-            # Score = 5 + 3 = 8 (Moderate)
-            assert "Overall Risk" in html or "risk" in html.lower()
-            assert "Moderate" in html
 
     def test_html_severity_colors_applied(self):
         """HTML applies severity color codes."""
@@ -240,3 +210,16 @@ class TestHTMLReportGeneration:
             assert "example.com/test" in html
             assert "This is the description" in html
             assert "This is the recommendation" in html
+
+    def test_html_includes_severity_definitions(self):
+        """HTML includes severity level explanations."""
+        with TemporaryDirectory() as tmpdir:
+            output_path = Path(tmpdir) / "report.html"
+            html = HTMLReportGenerator.generate("https://example.com", [], output_path)
+
+            # Should include severity explanations
+            assert "Critical" in html
+            assert "High" in html
+            assert "Medium" in html
+            assert "Low" in html
+

@@ -82,7 +82,6 @@ class TestJSONReportGeneration:
 
             # Check top-level keys
             assert "metadata" in report
-            assert "risk_assessment" in report
             assert "summary" in report
             assert "findings" in report
 
@@ -90,11 +89,6 @@ class TestJSONReportGeneration:
             assert "target" in report["metadata"]
             assert "scan_timestamp" in report["metadata"]
             assert "scanner_version" in report["metadata"]
-
-            # Check risk assessment
-            assert "overall_score" in report["risk_assessment"]
-            assert "risk_level" in report["risk_assessment"]
-            assert "risk_description" in report["risk_assessment"]
 
             # Check summary counts
             assert all(k in report["summary"] for k in ["critical", "high", "medium", "low", "total"])
@@ -114,37 +108,6 @@ class TestJSONReportGeneration:
             JSONReportGenerator.generate("https://example.com", [], output_path)
             assert output_path.exists()
             assert output_path.is_file()
-
-    def test_risk_score_in_json(self):
-        """Risk score is included in report."""
-        with TemporaryDirectory() as tmpdir:
-            output_path = Path(tmpdir) / "report.json"
-            findings = [
-                Finding(
-                    name="High Issue",
-                    severity=Severity.HIGH,
-                    url="https://example.com",
-                    description="Test",
-                    recommendation="Test",
-                ),
-                Finding(
-                    name="Medium Issue",
-                    severity=Severity.MEDIUM,
-                    url="https://example.com",
-                    description="Test",
-                    recommendation="Test",
-                ),
-            ]
-            json_str = JSONReportGenerator.generate(
-                "https://example.com",
-                findings,
-                output_path,
-            )
-            report = json.loads(json_str)
-
-            # High: 5 + Medium: 3 = 8
-            assert report["risk_assessment"]["overall_score"] == 8
-            assert report["risk_assessment"]["risk_level"] == "Moderate"
 
     def test_json_serialization_all_severities(self):
         """All severity levels serialize correctly."""
@@ -192,3 +155,4 @@ class TestJSONReportGeneration:
             assert "High" in severities
             assert "Medium" in severities
             assert "Low" in severities
+

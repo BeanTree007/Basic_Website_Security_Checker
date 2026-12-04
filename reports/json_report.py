@@ -5,7 +5,6 @@ from datetime import datetime
 from pathlib import Path
 
 from models.finding import Finding
-from reports.risk_scorer import RiskScorer
 
 
 class JSONReportGenerator:
@@ -30,22 +29,26 @@ class JSONReportGenerator:
         """
         output_path = Path(output_path)
 
-        # Calculate risk information
-        counts = RiskScorer.get_summary_counts(findings)
-        score = RiskScorer.calculate_score(findings)
-        risk_level, risk_description = RiskScorer.classify_risk(score)
+        # Count findings by severity
+        counts = {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "total": len(findings),
+        }
+
+        for finding in findings:
+            severity_str = str(finding.severity).lower()
+            if severity_str in counts:
+                counts[severity_str] += 1
 
         # Build report structure
         report = {
             "metadata": {
                 "target": target_url,
                 "scan_timestamp": datetime.now().isoformat(),
-                "scanner_version": "Phase 3",
-            },
-            "risk_assessment": {
-                "overall_score": score,
-                "risk_level": risk_level,
-                "risk_description": risk_description,
+                "scanner_version": "Phase 3.1",
             },
             "summary": {
                 "critical": counts["critical"],
@@ -72,3 +75,4 @@ class JSONReportGenerator:
             json.dump(report, f, indent=2)
 
         return json.dumps(report, indent=2)
+

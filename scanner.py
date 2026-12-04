@@ -100,23 +100,21 @@ def print_findings(findings: list[Finding]) -> None:
 
 
 def print_scan_summary(target_url: str, findings: list[Finding], reports_dir: Path) -> None:
-    """Print a concise scan summary with risk score and report paths."""
+    """Print a concise scan summary with finding counts and report paths."""
     report_gen = ReportGenerator(target_url, findings, reports_dir)
-    summary = report_gen.get_risk_summary()
+    summary = report_gen.get_severity_summary()
 
     print("\n" + "=" * 60)
     print("SCAN COMPLETE")
     print("=" * 60)
     print(f"\nTarget: {target_url}\n")
     print(f"Findings:")
-    print(f"  Critical: {summary['counts']['critical']}")
-    print(f"  High:     {summary['counts']['high']}")
-    print(f"  Medium:   {summary['counts']['medium']}")
-    print(f"  Low:      {summary['counts']['low']}")
-    print(f"\n  Total: {summary['counts']['total']}\n")
-    print(f"Risk Score: {summary['score']}")
-    print(f"Risk Rating: {summary['level']}")
-    print(f"\nReports Generated:")
+    print(f"  Critical: {summary['critical']}")
+    print(f"  High:     {summary['high']}")
+    print(f"  Medium:   {summary['medium']}")
+    print(f"  Low:      {summary['low']}")
+    print(f"\n  Total: {summary['total']}\n")
+    print(f"Reports Generated:")
     print(f"  - {reports_dir}/scan_report.json")
     print(f"  - {reports_dir}/scan_report.html")
     print("=" * 60)

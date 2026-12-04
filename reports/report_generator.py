@@ -5,7 +5,6 @@ from pathlib import Path
 from models.finding import Finding
 from reports.json_report import JSONReportGenerator
 from reports.html_report import HTMLReportGenerator
-from reports.risk_scorer import RiskScorer
 
 
 class ReportGenerator:
@@ -51,15 +50,20 @@ class ReportGenerator:
 
         return reports
 
-    def get_risk_summary(self) -> dict:
-        """Get risk assessment summary."""
-        counts = RiskScorer.get_summary_counts(self.findings)
-        score = RiskScorer.calculate_score(self.findings)
-        risk_level, risk_description = RiskScorer.classify_risk(score)
-
-        return {
-            "score": score,
-            "level": risk_level,
-            "description": risk_description,
-            "counts": counts,
+    def get_severity_summary(self) -> dict:
+        """Get severity count summary."""
+        counts = {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "total": len(self.findings),
         }
+
+        for finding in self.findings:
+            severity_str = str(finding.severity).lower()
+            if severity_str in counts:
+                counts[severity_str] += 1
+
+        return counts
+

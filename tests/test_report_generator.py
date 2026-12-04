@@ -60,17 +60,19 @@ class TestReportGenerator:
                 assert isinstance(path, Path)
                 assert path.is_absolute() or path.is_relative_to(output_dir)
 
-    def test_get_risk_summary_empty(self):
-        """get_risk_summary() with no findings."""
+    def test_get_severity_summary_empty(self):
+        """get_severity_summary() with no findings."""
         gen = ReportGenerator("https://example.com", [])
-        summary = gen.get_risk_summary()
+        summary = gen.get_severity_summary()
 
-        assert summary["score"] == 0
-        assert summary["level"] == "Low"
-        assert summary["counts"]["total"] == 0
+        assert summary["critical"] == 0
+        assert summary["high"] == 0
+        assert summary["medium"] == 0
+        assert summary["low"] == 0
+        assert summary["total"] == 0
 
-    def test_get_risk_summary_with_findings(self):
-        """get_risk_summary() calculates summary correctly."""
+    def test_get_severity_summary_with_findings(self):
+        """get_severity_summary() counts findings correctly."""
         findings = [
             Finding(
                 name="Critical",
@@ -95,25 +97,13 @@ class TestReportGenerator:
             ),
         ]
         gen = ReportGenerator("https://example.com", findings)
-        summary = gen.get_risk_summary()
+        summary = gen.get_severity_summary()
 
-        # Critical: 10, High: 5, Medium: 3 = 18
-        assert summary["score"] == 18
-        assert summary["level"] == "High"
-        assert summary["counts"]["critical"] == 1
-        assert summary["counts"]["high"] == 1
-        assert summary["counts"]["medium"] == 1
-        assert summary["counts"]["low"] == 0
-        assert summary["counts"]["total"] == 3
-
-    def test_risk_summary_contains_description(self):
-        """Risk summary includes risk description."""
-        gen = ReportGenerator("https://example.com", [])
-        summary = gen.get_risk_summary()
-
-        assert "description" in summary
-        assert isinstance(summary["description"], str)
-        assert len(summary["description"]) > 0
+        assert summary["critical"] == 1
+        assert summary["high"] == 1
+        assert summary["medium"] == 1
+        assert summary["low"] == 0
+        assert summary["total"] == 3
 
     def test_output_dir_creation(self):
         """Output directory is created if it doesn't exist."""
@@ -123,3 +113,4 @@ class TestReportGenerator:
 
             assert output_dir.exists()
             assert output_dir.is_dir()
+

@@ -4,7 +4,6 @@ from datetime import datetime
 from pathlib import Path
 
 from models.finding import Finding
-from reports.risk_scorer import RiskScorer
 
 
 class HTMLReportGenerator:
@@ -16,6 +15,14 @@ class HTMLReportGenerator:
         "High": "#ff0000",      # Red
         "Medium": "#ff9900",    # Orange
         "Low": "#ffcc00",       # Yellow
+    }
+
+    # Severity definitions for user education
+    SEVERITY_DEFINITIONS = {
+        "Critical": "Issues that expose sensitive information, create immediate security risk, or enable direct exploitation.",
+        "High": "Issues that may expose sensitive information, significantly increase attack surface, or create substantial security risk.",
+        "Medium": "Issues that weaken security posture and should be addressed, but may require additional conditions to be exploited.",
+        "Low": "Minor weaknesses, hardening opportunities, or security best-practice recommendations.",
     }
 
     @staticmethod
@@ -37,10 +44,19 @@ class HTMLReportGenerator:
         """
         output_path = Path(output_path)
 
-        # Calculate risk information
-        counts = RiskScorer.get_summary_counts(findings)
-        score = RiskScorer.calculate_score(findings)
-        risk_level, risk_description = RiskScorer.classify_risk(score)
+        # Count findings by severity
+        counts = {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+        }
+
+        for finding in findings:
+            severity_str = str(finding.severity).lower()
+            if severity_str in counts:
+                counts[severity_str] += 1
+
         scan_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         # Build findings HTML
@@ -75,13 +91,17 @@ class HTMLReportGenerator:
     </div>
 """
 
-        # Determine risk badge color
-        if risk_level == "High":
-            risk_badge_color = "#ff0000"
-        elif risk_level == "Moderate":
-            risk_badge_color = "#ff9900"
-        else:
-            risk_badge_color = "#00aa00"
+        # Build severity definitions section
+        definitions_html = ""
+        for severity in ["Critical", "High", "Medium", "Low"]:
+            color = HTMLReportGenerator.SEVERITY_COLORS[severity]
+            definition = HTMLReportGenerator.SEVERITY_DEFINITIONS[severity]
+            definitions_html += f"""
+        <div class="severity-definition">
+            <h4><span class="severity-badge" style="background-color: {color};">{severity}</span> Severity</h4>
+            <p>{definition}</p>
+        </div>
+"""
 
         # Build complete HTML
         html = f"""<!DOCTYPE html>
@@ -125,6 +145,29 @@ class HTMLReportGenerator:
             color: #222;
         }}
 
+        h2 {{
+            font-size: 22px;
+            margin: 30px 0 20px 0;
+            color: #222;
+            border-bottom: 2px solid #0066cc;
+            padding-bottom: 10px;
+        }}
+
+        h3 {{
+            font-size: 16px;
+            margin: 15px 0 10px 0;
+            color: #333;
+        }}
+
+        h4 {{
+            font-size: 14px;
+            margin: 10px 0 5px 0;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }}
+
         .target-url {{
             font-family: monospace;
             font-size: 14px;
@@ -138,7 +181,7 @@ class HTMLReportGenerator:
 
         .summary-section {{
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
             gap: 20px;
             margin-top: 20px;
         }}
@@ -152,10 +195,10 @@ class HTMLReportGenerator:
         }}
 
         .summary-card h3 {{
-            font-size: 14px;
+            font-size: 12px;
             color: #666;
             text-transform: uppercase;
-            margin-bottom: 10px;
+            margin: 0 0 10px 0;
             letter-spacing: 1px;
         }}
 
@@ -163,35 +206,6 @@ class HTMLReportGenerator:
             font-size: 36px;
             font-weight: bold;
             color: #0066cc;
-        }}
-
-        .risk-score-card {{
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }}
-
-        .risk-score-card h3 {{
-            color: rgba(255,255,255,0.9);
-        }}
-
-        .risk-score-card .value {{
-            color: white;
-        }}
-
-        .risk-badge {{
-            display: inline-block;
-            background-color: {risk_badge_color};
-            color: white;
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-weight: bold;
-            margin-top: 10px;
-        }}
-
-        .risk-description {{
-            font-size: 14px;
-            color: rgba(255,255,255,0.9);
-            margin-top: 5px;
         }}
 
         .meta-info {{
@@ -202,16 +216,38 @@ class HTMLReportGenerator:
             padding-top: 15px;
         }}
 
-        .findings-section {{
-            margin-top: 30px;
+        .severity-definitions {{
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin: 30px 0;
         }}
 
-        .findings-section h2 {{
-            font-size: 22px;
+        .severity-definition {{
             margin-bottom: 20px;
-            color: #222;
-            border-bottom: 2px solid #0066cc;
-            padding-bottom: 10px;
+        }}
+
+        .severity-definition:last-child {{
+            margin-bottom: 0;
+        }}
+
+        .severity-definition p {{
+            color: #555;
+            margin-top: 8px;
+        }}
+
+        .severity-badge {{
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 3px;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+        }}
+
+        .findings-section {{
+            margin-top: 30px;
         }}
 
         .no-findings {{
@@ -337,9 +373,10 @@ class HTMLReportGenerator:
 <body>
     <div class="container">
         <header>
-            <h1>Security Scan Report</h1>
+            <h1>Website Security Report</h1>
             <div class="target-url">{HTMLReportGenerator._escape_html(target_url)}</div>
 
+            <h2>Summary</h2>
             <div class="summary-section">
                 <div class="summary-card">
                     <h3>Critical</h3>
@@ -359,25 +396,23 @@ class HTMLReportGenerator:
                 </div>
                 <div class="summary-card">
                     <h3>Total</h3>
-                    <div class="value">{counts['total']}</div>
-                </div>
-                <div class="summary-card risk-score-card">
-                    <h3>Overall Risk</h3>
-                    <div class="value">{score}</div>
-                    <div class="risk-badge">{risk_level}</div>
-                    <div class="risk-description">{risk_description}</div>
+                    <div class="value">{counts['critical'] + counts['high'] + counts['medium'] + counts['low']}</div>
                 </div>
             </div>
 
             <div class="meta-info">
-                <strong>Scan Date:</strong> {scan_time}<br>
-                <strong>Total Findings:</strong> {counts['total']}
+                <strong>Scan Date:</strong> {scan_time}
             </div>
         </header>
 
+        <div class="severity-definitions">
+            <h2>Understanding Severity Levels</h2>
+            {definitions_html}
+        </div>
+
         <div class="findings-section">
             <h2>Findings</h2>
-            {findings_html if findings else '<div class="no-findings">✓ No security issues found. This website appears secure.</div>'}
+            {findings_html if findings else '<div class="no-findings">No security issues detected during this scan.</div>'}
         </div>
 
         <footer>
@@ -405,3 +440,4 @@ class HTMLReportGenerator:
             .replace('"', "&quot;")
             .replace("'", "&#39;")
         )
+
