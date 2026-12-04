@@ -1,14 +1,51 @@
-"""Directory traversal vulnerability detection."""
+"""Directory traversal vulnerability detection with improved accuracy and confidence."""
 
-import re
-from urllib.parse import urljoin, urlparse, parse_qs
+from enum import Enum
+from urllib.parse import urlparse, parse_qs
 
 from models.finding import Finding, Severity
 from checks.base_check import CheckTarget, VulnerabilityCheck
 
 
+class ConfidenceLevel(Enum):
+    """Confidence levels for traversal detection."""
+
+    LOW = 1
+    MEDIUM = 2
+    HIGH = 3
+
+    def __ge__(self, other):
+        """Compare enum values by their numeric values."""
+        if isinstance(other, ConfidenceLevel):
+            return self.value >= other.value
+        return NotImplemented
+
+    def __gt__(self, other):
+        """Compare enum values by their numeric values."""
+        if isinstance(other, ConfidenceLevel):
+            return self.value > other.value
+        return NotImplemented
+
+    def __le__(self, other):
+        """Compare enum values by their numeric values."""
+        if isinstance(other, ConfidenceLevel):
+            return self.value <= other.value
+        return NotImplemented
+
+    def __lt__(self, other):
+        """Compare enum values by their numeric values."""
+        if isinstance(other, ConfidenceLevel):
+            return self.value < other.value
+        return NotImplemented
+
+
 class DirectoryTraversalCheck(VulnerabilityCheck):
-    """Detect potential directory traversal vulnerabilities."""
+    """
+    Detect directory traversal vulnerabilities with high confidence.
+
+    This check prioritizes accuracy and defensibility over quantity.
+    Only reports findings when sufficient evidence exists.
+    """
 
     # Small, controlled set of harmless traversal payloads for detection
     # These do not attempt to access sensitive system files
@@ -19,25 +56,34 @@ class DirectoryTraversalCheck(VulnerabilityCheck):
         "....\\\\",
     ]
 
-    # Indicators that suggest traversal behavior
-    TRAVERSAL_INDICATORS = [
-        "../",
-        "..\\",
-        "..",
+    # Strong indicators of directory listing behavior
+    # These patterns strongly suggest the application is serving directory contents
+    DIRECTORY_LISTING_PATTERNS = [
+        "index of /",
+        "directory listing",
+        "<pre>",  # Common Apache directory listing format
+        "[to parent directory]",
+        "[parent directory]",
+        "parent directory",
+        "readme.txt",
+        "readme.md",
     ]
+
+    # Confidence score thresholds
+    MIN_CONFIDENCE_FOR_FINDING = ConfidenceLevel.HIGH
 
     def run(self, target: CheckTarget) -> list[Finding]:
         """
-        Check for directory traversal vulnerabilities.
+        Check for directory traversal vulnerabilities with high confidence.
 
-        Safely tests a limited set of common traversal patterns against
-        discovered URLs to detect whether path traversal appears possible.
+        Only reports findings when strong evidence is detected.
+        Conservative approach prioritizes accuracy over detection quantity.
 
         Args:
             target: CheckTarget containing the site to analyze
 
         Returns:
-            List of findings for potential directory traversal
+            List of high-confidence directory traversal findings
         """
         findings: list[Finding] = []
         seen_issues = set()
@@ -57,6 +103,10 @@ class DirectoryTraversalCheck(VulnerabilityCheck):
 
                 # Test each parameter with traversal payloads
                 for param_name in params.keys():
+                    # Skip non-file-like parameters
+                    if not self._is_likely_file_parameter(param_name):
+                        continue
+
                     for payload in self.TRAVERSAL_PAYLOADS:
                         # Build test URL with traversal payload
                         test_url = self._inject_traversal_payload(
@@ -72,26 +122,27 @@ class DirectoryTraversalCheck(VulnerabilityCheck):
                                 allow_redirects=False,
                             )
 
-                            # Check if response indicates traversal success
-                            if self._indicates_traversal(response, param_name):
+                            # Assess confidence of traversal vulnerability
+                            confidence, evidence = self._assess_confidence(response)
+
+                            if confidence >= self.MIN_CONFIDENCE_FOR_FINDING:
                                 issue_key = f"traversal_{param_name}_{url}"
                                 if issue_key not in seen_issues:
                                     seen_issues.add(issue_key)
                                     findings.append(
                                         Finding(
-                                            name="Potential Directory Traversal Vulnerability",
+                                            name="Directory Traversal Vulnerability",
                                             severity=Severity.HIGH,
                                             url=url,
-                                            description=(
-                                                f"The parameter '{param_name}' appears to accept "
-                                                "path traversal sequences. The server may not properly "
-                                                "validate or normalize file paths before accessing them."
+                                            description=self._build_description(
+                                                param_name, evidence, confidence
                                             ),
                                             recommendation=(
                                                 "Normalize and validate all file paths before "
                                                 "processing user input. Use path canonicalization to "
                                                 "resolve '..' sequences. Implement access controls to "
-                                                "restrict file access to intended directories only."
+                                                "restrict file access to intended directories only. "
+                                                "Consider using an allow-list of permitted files."
                                             ),
                                         )
                                     )
@@ -106,6 +157,40 @@ class DirectoryTraversalCheck(VulnerabilityCheck):
                 continue
 
         return findings
+
+    @staticmethod
+    def _is_likely_file_parameter(param_name: str) -> bool:
+        """
+        Check if a parameter name suggests it handles file paths.
+
+        Filters out parameters unlikely to be file-related to reduce
+        false positives and unnecessary testing.
+
+        Args:
+            param_name: The parameter name to evaluate
+
+        Returns:
+            True if parameter likely handles file paths, False otherwise
+        """
+        # Common file-related parameter names
+        file_patterns = [
+            "file",
+            "path",
+            "dir",
+            "directory",
+            "document",
+            "doc",
+            "resource",
+            "include",
+            "template",
+            "view",
+            "redirect",
+            "goto",
+            "url",
+        ]
+
+        param_lower = param_name.lower()
+        return any(pattern in param_lower for pattern in file_patterns)
 
     @staticmethod
     def _inject_traversal_payload(url: str, param_name: str, payload: str) -> str:
@@ -125,7 +210,6 @@ class DirectoryTraversalCheck(VulnerabilityCheck):
 
         # Inject payload into the parameter
         if param_name in params:
-            # Replace first value with payload
             params[param_name] = [payload]
         else:
             params[param_name] = [payload]
@@ -146,58 +230,172 @@ class DirectoryTraversalCheck(VulnerabilityCheck):
 
         return new_url
 
-    @staticmethod
-    def _indicates_traversal(response, param_name: str) -> bool:
+    def _assess_confidence(self, response) -> tuple[ConfidenceLevel, dict]:
         """
-        Check if a response indicates successful traversal.
+        Assess confidence that response indicates traversal vulnerability.
 
-        Conservative detection: looks for specific patterns that suggest
-        the server processed a traversal payload differently than a normal
-        parameter value.
+        Returns confidence level and supporting evidence.
 
         Args:
             response: Response object from the traversal test
-            param_name: The parameter name that was tested
 
         Returns:
-            True if response suggests traversal behavior, False otherwise
+            Tuple of (ConfidenceLevel, evidence_dict)
         """
+        evidence = {
+            "status_code": response.status_code,
+            "indicators": [],
+        }
+
         try:
-            # Check for suspicious status codes that might indicate traversal handling
-            if response.status_code == 400:
-                # Bad request might indicate traversal was detected and rejected
-                return False
+            content = response.text.lower()
+            content_len = len(response.text)
 
-            if response.status_code == 404:
-                # Not found might indicate the server tried to access a traversed path
-                # Only flag if content seems different from normal 404
-                content_len = len(response.text)
-                if content_len < 500:
-                    # Very short response might be a standard 404
-                    return False
-                # Longer response suggests actual path processing
-                return True
+            # STRONG INDICATORS - Direct evidence of directory listing
+            # These are the only indicators that warrant HIGH confidence findings
 
+            # Check for explicit directory listing patterns
+            for pattern in self.DIRECTORY_LISTING_PATTERNS:
+                if pattern.lower() in content:
+                    evidence["indicators"].append(
+                        f"Directory listing pattern detected: '{pattern}'"
+                    )
+                    # Directory listing is very strong evidence
+                    return ConfidenceLevel.HIGH, evidence
+
+            # Check for Apache directory listing HTML structure
+            if self._looks_like_apache_listing(content):
+                evidence["indicators"].append("Apache-style directory listing structure detected")
+                return ConfidenceLevel.HIGH, evidence
+
+            # Check for file listing indicators (file/dir entries)
+            if self._looks_like_file_listing(content, content_len):
+                evidence["indicators"].append("File listing structure detected")
+                return ConfidenceLevel.HIGH, evidence
+
+            # MODERATE INDICATORS - Circumstantial evidence
+            # These alone do NOT warrant findings
+
+            # 403 on traversal payload: May indicate server detected attack
+            # BUT: 403 is very common and unreliable indicator
+            # This should NOT generate a finding by itself
             if response.status_code == 403:
-                # Forbidden might indicate access control triggered by traversal
-                return True
+                evidence["indicators"].append("403 Forbidden returned (weak indicator)")
 
-            # 2xx responses with traversal indicators in content are suspicious
-            if 200 <= response.status_code < 300:
-                # Check if response contains traversal sequences or unusual patterns
-                content = response.text.lower()
+            # 404 with unusual response size: May indicate path processing
+            # BUT: Custom 404 pages vary widely
+            # This should NOT generate a finding by itself
+            if response.status_code == 404 and content_len > 1000:
+                evidence["indicators"].append("404 with large response body (weak indicator)")
 
-                # Look for directory listing or file inclusion indicators
-                if any(indicator in content for indicator in [
-                    "index of",
-                    "directory listing",
-                    "../" in content,
-                    "parent directory",
-                ]):
-                    return True
+            # WEAK INDICATORS - Should be ignored
+            # Size differences, redirects, generic errors alone are unreliable
 
-            return False
+            # No strong evidence found
+            return ConfidenceLevel.LOW, evidence
 
         except Exception:
-            # If we can't analyze the response, don't report false positive
+            # If we can't analyze the response, return LOW confidence
+            return ConfidenceLevel.LOW, evidence
+
+    @staticmethod
+    def _looks_like_apache_listing(content: str) -> bool:
+        """
+        Check if content looks like Apache directory listing.
+
+        Apache listings typically have specific HTML structure.
+
+        Args:
+            content: Response content (lowercase)
+
+        Returns:
+            True if content appears to be Apache directory listing
+        """
+        # Apache directory listing includes these patterns
+        # Content is already lowercased
+        apache_indicators = [
+            "index of",
+            "<h1>index",
+            "<title>index of",
+            "[ico]",  # Icon column indicator (case variations)
+            "[txt]",  # Text file icon
+            "[dir]",  # Directory icon
+            "[parentdir]",  # Parent directory
+        ]
+
+        matches = sum(1 for indicator in apache_indicators if indicator in content)
+        # Need at least 2 strong indicators to avoid false positives
+        return matches >= 2
+
+    @staticmethod
+    def _looks_like_file_listing(content: str, content_len: int) -> bool:
+        """
+        Check if content looks like a file or directory listing.
+
+        File listings typically have file entries with consistent structure.
+
+        Args:
+            content: Response content (lowercase)
+            content_len: Length of response content
+
+        Returns:
+            True if content appears to be a file listing
+        """
+        # File listings are substantial in size (not error pages)
+        if content_len < 500:
             return False
+
+        # Look for file entry patterns:
+        # - Multiple lines with file extensions
+        # - Directory markers
+        # - Date/size indicators
+
+        file_patterns = [
+            ".txt",
+            ".php",
+            ".html",
+            ".css",
+            ".js",
+            ".py",
+            ".java",
+            ".rb",
+            ".go",
+        ]
+
+        # Count how many file extensions appear
+        extension_count = sum(1 for pattern in file_patterns if pattern in content)
+
+        # If multiple file extensions appear, likely a listing
+        return extension_count >= 2 and ("[dir]" in content or "/>" in content)
+
+    @staticmethod
+    @staticmethod
+    def _build_description(param_name: str, evidence: dict, confidence: ConfidenceLevel) -> str:
+        """
+        Build a clear, defensible finding description.
+
+        Explains what was observed and why it indicates traversal vulnerability.
+
+        Args:
+            param_name: The vulnerable parameter name
+            evidence: Dictionary of evidence supporting the finding
+            confidence: Confidence level of the finding
+
+        Returns:
+            Detailed description suitable for professional review
+        """
+        indicators_text = ""
+        if evidence["indicators"]:
+            indicators_text = "\n\nEvidence:\n"
+            for indicator in evidence["indicators"]:
+                indicators_text += f"- {indicator}\n"
+
+        return (
+            f"The parameter '{param_name}' accepts directory traversal "
+            f"sequences (../, ..\\ etc.) and returns content consistent with "
+            f"directory listing or file inclusion. The server appears to process "
+            f"traversal payloads and serve directory contents without proper "
+            f"validation or path normalization."
+            f"{indicators_text}"
+        )
+

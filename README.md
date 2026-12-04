@@ -167,7 +167,13 @@ Severity: **MEDIUM**
 ### Directory Traversal Detection
 Safely detects potential directory traversal vulnerabilities in URL parameters. Uses a small, controlled set of harmless traversal patterns (`../`, `..\\`) to test whether input validation appears insufficient.
 
-Only performs path traversal testing without attempting to access sensitive system files. Conservative detection minimizes false positives while identifying URLs that may be vulnerable.
+**Detection methodology:**
+- Only tests parameters with file-related names (e.g., `path`, `file`, `document`, `include`)
+- Requires strong evidence to report a finding: directory listing response patterns indicating successful traversal
+- Weak indicators alone (403 Forbidden, 404 Not Found, response size) do NOT generate findings
+- Uses internal confidence scoring to avoid false positives from error pages and normal access controls
+
+This conservative approach prioritizes accuracy and defensibility over quantity, making findings suitable for professional portfolio and educational use.
 
 Severity: **HIGH**
 
