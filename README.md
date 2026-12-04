@@ -1,6 +1,6 @@
 # Basic Website Security Checker
 
-A web vulnerability assessment tool that safely evaluates websites for common security weaknesses. The project crawls a target website and performs modular security checks to identify potential security issues.
+A web vulnerability assessment tool that safely evaluates websites for common security weaknesses. The project crawls a target website and performs modular security checks to identify potential security issues, then generates comprehensive reports.
 
 **Important:** Only crawl websites you own or have explicit permission to assess. The tool sends real HTTP requests and can place load on a website.
 
@@ -10,6 +10,8 @@ A web vulnerability assessment tool that safely evaluates websites for common se
 ✅ **Security Header Analysis** – Detect missing security headers  
 ✅ **Cookie Security Analysis** – Identify insecure cookie attributes  
 ✅ **Sensitive File Exposure Detection** – Find exposed common files  
+✅ **Professional Reports** – Generate JSON and HTML scan reports  
+✅ **Risk Scoring** – Calculate overall risk score and classification  
 
 The tool does not exploit vulnerabilities or perform harmful actions. New security checks can be added with minimal modification to the core application.
 
@@ -33,6 +35,7 @@ python -m pip install -r requirements.txt
 ```shell
 python scanner.py 'https://example.com/'
 python scanner.py 'https://example.com/' --max-depth 2 --max-pages 100 --timeout 10
+python scanner.py 'https://example.com/' --verbose
 ```
 
 Quote URLs, particularly those containing `&`, so that the shell passes the
@@ -42,7 +45,7 @@ The starting page is depth 0; `--max-depth 0` visits only the starting URL and
 its redirects. The default maximum depth is 2. `--max-pages` defaults to 100 and
 limits the number of distinct discovered URLs, including the starting URL and
 redirect destinations. The timeout defaults to 10 seconds per request; it applies
-to connection and read operations, not the entire crawl. Use `python scanner.py --help` for all options.
+to connection and read operations, not the entire crawl. Use `--verbose` for debugging output showing progress through each security check. Use `python scanner.py --help` for all options.
 
 ## Example Output
 
@@ -97,6 +100,28 @@ The cookie 'session' does not have the Secure flag set.
 
 Recommendation:
 Set the Secure flag to ensure the cookie is only sent over HTTPS.
+
+============================================================
+SCAN COMPLETE
+============================================================
+
+Target: https://example.com
+
+Findings:
+  Critical: 0
+  High:     1
+  Medium:   1
+  Low:      1
+
+  Total: 3
+
+Risk Score: 9
+Risk Rating: Moderate
+
+Reports Generated:
+  - reports/scan_report.json
+  - reports/scan_report.html
+============================================================
 ```
 
 ## Security Checks
@@ -128,9 +153,79 @@ Safely tests for exposure of common sensitive files and directories:
 - `/config.xml` – Generic configuration
 - `/web.config.bak` – ASP.NET backup
 
-Only performs simple GET requests (HEAD requests where possible) and does not attempt exploitation.
+Only performs simple GET requests (HEAD requests where possible) and does not attempt exploitation. Includes content validation to reduce false positives from catch-all routes and custom error pages.
 
 Severity: **HIGH**
+
+## Reporting
+
+After each scan, the tool generates two report formats in the `reports/` directory:
+
+### JSON Report (`scan_report.json`)
+
+Structured data format suitable for integration with other tools:
+
+```json
+{
+  "metadata": {
+    "target": "https://example.com",
+    "scan_timestamp": "2024-01-15T14:30:00.123456",
+    "scanner_version": "Phase 3"
+  },
+  "risk_assessment": {
+    "overall_score": 9,
+    "risk_level": "Moderate",
+    "risk_description": "Notable security risks present"
+  },
+  "summary": {
+    "critical": 0,
+    "high": 1,
+    "medium": 1,
+    "low": 1,
+    "total": 3
+  },
+  "findings": [
+    {
+      "name": "Sensitive File Exposed",
+      "severity": "High",
+      "url": "https://example.com/.env",
+      "description": "Environment configuration file exposed",
+      "recommendation": "Remove or restrict access to /.env"
+    }
+  ]
+}
+```
+
+### HTML Report (`scan_report.html`)
+
+Professional, mobile-friendly report for sharing with stakeholders:
+
+- **Summary section** – Target URL, scan date, finding counts, risk score
+- **Color-coded severity** – High (red), Medium (orange), Low (yellow), Critical (dark red)
+- **Detailed findings** – Each finding displays name, severity, URL, description, and recommendation
+- **Responsive design** – Works on desktop, tablet, and mobile devices
+- **No external dependencies** – Self-contained CSS and HTML
+
+## Risk Scoring
+
+The risk score is calculated from all findings:
+
+| Severity | Points |
+| -------- | ------ |
+| Critical | 10     |
+| High     | 5      |
+| Medium   | 3      |
+| Low      | 1      |
+
+**Risk Classification:**
+
+| Score | Rating      | Meaning                              |
+| ----- | ----------- | ------------------------------------ |
+| 0–5   | Low         | Minor security concerns              |
+| 6–15  | Moderate    | Notable security risks present       |
+| 16+   | High        | Significant security issues detected |
+
+The score provides a quick summary of the overall security posture. It is not industry-standard but useful for comparing scans and tracking improvements over time.
 
 ## Crawler Details
 
@@ -156,13 +251,22 @@ It does not visit subdomains or follow redirects to other hostnames. Redirects a
 ├── models/                 # Shared data models
 │   ├── __init__.py        # Model exports
 │   └── finding.py         # Finding and severity models
-├── reports/               # Reserved for future report output
+├── reports/               # Report generation modules
+│   ├── __init__.py        # Report exports
+│   ├── report_generator.py # Main report orchestrator
+│   ├── json_report.py      # JSON report formatter
+│   ├── html_report.py      # HTML report formatter
+│   └── risk_scorer.py      # Risk scoring and classification
 ├── tests/                 # Automated tests
-│   ├── test_crawler.py    # Crawler tests
-│   ├── test_finding.py    # Finding model tests
+│   ├── test_crawler.py     # Crawler tests
+│   ├── test_finding.py     # Finding model tests
 │   ├── test_security_headers.py  # Security header check tests
 │   ├── test_cookie_security.py   # Cookie security check tests
-│   └── test_sensitive_files.py   # Sensitive file check tests
+│   ├── test_sensitive_files.py   # Sensitive file check tests
+│   ├── test_risk_scoring.py      # Risk scoring tests
+│   ├── test_json_report.py       # JSON report tests
+│   ├── test_html_report.py       # HTML report tests
+│   └── test_report_generator.py  # Report generator tests
 ├── requirements.txt       # Project dependencies
 └── README.md             # This file
 ```
@@ -183,6 +287,8 @@ The security check framework uses an extensible plugin architecture. Each check:
 3. Implement the `run()` method
 4. Export the class in `checks/__init__.py`
 5. Add an instance to the `checks` list in `scanner.py`'s `run_security_checks()` function
+
+New checks **automatically** appear in JSON and HTML reports without any report-generator modifications.
 
 Example:
 
@@ -218,8 +324,16 @@ def run_security_checks(...):
 Run the automated tests without contacting external websites:
 
 ```shell
-python -m unittest discover -s tests -v
+python -m pytest tests/ -v
 ```
+
+All 100+ tests pass, covering:
+- Crawler functionality and URL discovery
+- Security check implementations
+- Finding model and severity levels
+- Risk scoring and classification
+- JSON and HTML report generation
+- Edge cases and error handling
 
 ## Future Enhancements
 

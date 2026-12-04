@@ -3,6 +3,7 @@
 import argparse
 import math
 import sys
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import requests
@@ -16,6 +17,7 @@ from checks import (
 from config import MAX_DEPTH, MAX_PAGES, REQUEST_TIMEOUT, REQUEST_HEADERS
 from crawler import CrawlError, crawl
 from models import Finding
+from reports import ReportGenerator
 
 
 def non_negative_int(value: str) -> int:
@@ -97,6 +99,29 @@ def print_findings(findings: list[Finding]) -> None:
         print(finding)
 
 
+def print_scan_summary(target_url: str, findings: list[Finding], reports_dir: Path) -> None:
+    """Print a concise scan summary with risk score and report paths."""
+    report_gen = ReportGenerator(target_url, findings, reports_dir)
+    summary = report_gen.get_risk_summary()
+
+    print("\n" + "=" * 60)
+    print("SCAN COMPLETE")
+    print("=" * 60)
+    print(f"\nTarget: {target_url}\n")
+    print(f"Findings:")
+    print(f"  Critical: {summary['counts']['critical']}")
+    print(f"  High:     {summary['counts']['high']}")
+    print(f"  Medium:   {summary['counts']['medium']}")
+    print(f"  Low:      {summary['counts']['low']}")
+    print(f"\n  Total: {summary['counts']['total']}\n")
+    print(f"Risk Score: {summary['score']}")
+    print(f"Risk Rating: {summary['level']}")
+    print(f"\nReports Generated:")
+    print(f"  - {reports_dir}/scan_report.json")
+    print(f"  - {reports_dir}/scan_report.html")
+    print("=" * 60)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse arguments, run the crawler and security checks, and print results."""
     parser = argparse.ArgumentParser(
@@ -162,6 +187,14 @@ def main(argv: list[str] | None = None) -> int:
 
     print("Scan Results\n")
     print_findings(findings)
+
+    # Generate reports
+    reports_dir = Path("reports")
+    report_gen = ReportGenerator(result.target, findings, reports_dir)
+    report_gen.generate_all()
+
+    # Print final summary
+    print_scan_summary(result.target, findings, reports_dir)
 
     return 0
 
