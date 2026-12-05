@@ -15,6 +15,7 @@ from checks import (
     DirectoryTraversalCheck,
     SecurityHeadersCheck,
     SensitiveFileExposureCheck,
+    XSSCheck,
 )
 from config import MAX_DEPTH, MAX_PAGES, REQUEST_TIMEOUT, REQUEST_HEADERS
 from crawler import CrawlError, crawl
@@ -66,6 +67,7 @@ def run_security_checks(target_url: str, discovered_urls: list[str], verbose: bo
             SensitiveFileExposureCheck(),
             CorsCheck(),
             DirectoryTraversalCheck(),
+            XSSCheck(),
         ]
 
         for check in checks:

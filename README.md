@@ -12,6 +12,7 @@ A web vulnerability assessment tool that safely evaluates websites for common se
 ✅ **Sensitive File Exposure Detection** – Find exposed common files  
 ✅ **CORS Misconfiguration Detection** – Identify overly permissive CORS policies  
 ✅ **Directory Traversal Detection** – Detect potential path traversal vulnerabilities  
+✅ **Reflected XSS Detection** – Identify reflected cross-site scripting vulnerabilities  
 ✅ **Professional Reports** – Generate JSON and HTML scan reports  
 
 The tool does not exploit vulnerabilities or perform harmful actions. New security checks can be added with minimal modification to the core application.
@@ -177,6 +178,34 @@ This conservative approach prioritizes accuracy and defensibility over quantity,
 
 Severity: **HIGH**
 
+### Reflected Cross-Site Scripting (XSS) Detection
+Detects reflected XSS vulnerabilities by testing URL parameters with safe, identifiable payloads.
+
+**Detection methodology:**
+- Tests query parameters in discovered URLs with harmless test strings (e.g., `scanner_xss_test_12345`)
+- Analyzes responses to determine if input is reflected without proper encoding
+- Distinguishes between safe contexts (HTML comments, quoted attributes, encoded content) and unsafe contexts (unquoted content, event handlers)
+- Uses internal confidence scoring to minimize false positives
+
+**Findings are generated when:**
+- Payload is reflected unquoted between HTML tags
+- Payload is reflected in unquoted HTML attributes
+- Payload is reflected in event handlers (onclick, etc.)
+
+**Safe reflections that do NOT generate findings:**
+- Payload is HTML-encoded (e.g., `&lt;payload&gt;`)
+- Payload is in HTML comments
+- Payload is in `<pre>` or `<code>` tags
+- Payload is in quoted HTML attribute values (conservative approach)
+
+Severity: **HIGH**
+
+**Important limitations:**
+- Detects only reflected XSS, not stored or DOM-based XSS
+- Requires the application to reflect user input in HTML responses
+- Cannot detect XSS in dynamically rendered content (JavaScript-executed)
+- Conservative approach may miss some vulnerabilities but prioritizes accuracy
+
 ## Reporting
 
 After each scan, the tool generates two report formats in the `reports/` directory:
@@ -257,7 +286,8 @@ It does not visit subdomains or follow redirects to other hostnames. Redirects a
 │   ├── cookie_security.py  # Cookie security check implementation
 │   ├── sensitive_files.py  # Sensitive file exposure check implementation
 │   ├── cors_check.py       # CORS misconfiguration check implementation
-│   └── directory_traversal.py # Directory traversal detection implementation
+│   ├── directory_traversal.py # Directory traversal detection implementation
+│   └── xss_check.py        # Reflected XSS detection implementation
 ├── models/                 # Shared data models
 │   ├── __init__.py        # Model exports
 │   └── finding.py         # Finding and severity models
@@ -275,6 +305,7 @@ It does not visit subdomains or follow redirects to other hostnames. Redirects a
 │   ├── test_sensitive_files.py   # Sensitive file check tests
 │   ├── test_cors_check.py        # CORS check tests
 │   ├── test_directory_traversal.py # Directory traversal tests
+│   ├── test_xss_check.py         # Reflected XSS check tests
 │   ├── test_risk_scoring.py      # Risk scoring tests
 │   ├── test_json_report.py       # JSON report tests
 │   ├── test_html_report.py       # HTML report tests

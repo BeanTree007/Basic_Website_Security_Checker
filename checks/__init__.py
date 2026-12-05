@@ -6,6 +6,7 @@ from checks.cors_check import CorsCheck
 from checks.directory_traversal import DirectoryTraversalCheck
 from checks.security_headers import SecurityHeadersCheck
 from checks.sensitive_files import SensitiveFileExposureCheck
+from checks.xss_check import XSSCheck
 
 __all__ = [
     "CheckTarget",
@@ -15,4 +16,5 @@ __all__ = [
     "SensitiveFileExposureCheck",
     "CorsCheck",
     "DirectoryTraversalCheck",
+    "XSSCheck",
 ]
