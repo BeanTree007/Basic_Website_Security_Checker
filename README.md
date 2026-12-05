@@ -14,6 +14,7 @@ A web vulnerability assessment tool that safely evaluates websites for common se
 ✅ **Directory Traversal Detection** – Detect potential path traversal vulnerabilities  
 ✅ **Reflected XSS Detection** – Identify reflected cross-site scripting vulnerabilities  
 ✅ **Professional Reports** – Generate JSON and HTML scan reports  
+✅ **Web Dashboard** – User-friendly browser-based interface  
 
 The tool does not exploit vulnerabilities or perform harmful actions. New security checks can be added with minimal modification to the core application.
 
@@ -33,6 +34,28 @@ python -m pip install -r requirements.txt
 ```
 
 ## Usage
+
+### Web Dashboard (Recommended)
+
+Launch the web-based dashboard for an interactive scanning experience:
+
+```shell
+python app.py
+```
+
+Then visit `http://localhost:5000` in your browser.
+
+**Features:**
+- Clean, professional interface for security scanning
+- Real-time scan execution with progress
+- Detailed findings with severity levels
+- Expandable finding cards with comprehensive explanations
+- Download JSON and view HTML reports directly from the dashboard
+- Mobile-friendly responsive design
+
+### Command-Line Interface
+
+For command-line scanning:
 
 ```shell
 python scanner.py 'https://example.com/'
@@ -276,6 +299,7 @@ It does not visit subdomains or follow redirects to other hostnames. Redirects a
 
 ```
 .
+├── app.py                  # Flask web application and routes
 ├── scanner.py              # Command-line entry point and security check orchestration
 ├── crawler.py              # Website crawler and crawl result model
 ├── config.py               # Default configuration (timeout, limits, headers)
@@ -306,13 +330,45 @@ It does not visit subdomains or follow redirects to other hostnames. Redirects a
 │   ├── test_cors_check.py        # CORS check tests
 │   ├── test_directory_traversal.py # Directory traversal tests
 │   ├── test_xss_check.py         # Reflected XSS check tests
+│   ├── test_app.py               # Flask application tests
 │   ├── test_risk_scoring.py      # Risk scoring tests
 │   ├── test_json_report.py       # JSON report tests
 │   ├── test_html_report.py       # HTML report tests
 │   └── test_report_generator.py  # Report generator tests
+├── templates/             # Flask HTML templates
+│   ├── index.html         # Homepage with scan input
+│   ├── results.html       # Results display page
+│   └── error.html         # Error page template
+├── static/                # Static web assets
+│   ├── css/
+│   │   └── style.css      # Professional dark theme stylesheet
+│   └── js/
+│       └── script.js      # Client-side scan and results handling
 ├── requirements.txt       # Project dependencies
 └── README.md             # This file
 ```
+
+## Web Dashboard
+
+The dashboard provides a professional, user-friendly interface for security scanning:
+
+**Features:**
+- **Homepage**: Clean URL input with optional advanced parameters
+- **Real-time Scanning**: Secure scan execution through Flask backend
+- **Results Display**: Professional dashboard showing:
+  - Scan summary (target URL, timestamp, finding counts)
+  - Severity breakdown with visual indicators
+  - Findings grouped by severity level
+  - Expandable finding cards with detailed information
+- **Report Generation**: Download JSON or view HTML reports directly
+- **Responsive Design**: Works seamlessly on desktop, tablet, and mobile
+- **Professional Appearance**: Dark theme suitable for portfolio/recruiter review
+
+**Dashboard Architecture:**
+- **Backend**: Flask application orchestrates scanner engine
+- **Frontend**: HTML/CSS/JavaScript with minimal dependencies
+- **Separation**: Dashboard is a presentation layer only; scanner remains independent
+- **Reusability**: Both CLI and web interface use identical scanning engine
 
 ## Architecture: Plugin-Style Security Checks
 
@@ -372,29 +428,33 @@ python -m pytest tests/ -v
 
 All 100+ tests pass, covering:
 - Crawler functionality and URL discovery
-- Security check implementations
+- Security check implementations (6 checks total)
 - Finding model and severity levels
 - Risk scoring and classification
 - JSON and HTML report generation
+- Web-based dashboard with professional UI
 - Edge cases and error handling
 
 ## Future Enhancements
 
 The modular architecture is designed to easily support additional vulnerability checks such as:
 
-- XSS (Cross-Site Scripting) detection
 - SQL injection detection
-- Directory traversal testing
-- CORS misconfiguration detection
-- Additional security header checks
 - SSRF (Server-Side Request Forgery) detection
 - API security testing
+- Authentication and session testing
+- Additional custom security headers
+- Subdomain enumeration
+- Certificate analysis
 - And many more...
 
-A future browser-based crawler (for example, using Playwright) could support JavaScript-rendered content when authorized; it would not guarantee access or bypass a site's protections.
+The dashboard is designed to automatically display new vulnerability types as they are added.
+
+A future browser-based crawler (for example, using Playwright or Selenium) could support JavaScript-rendered content when authorized; it would not guarantee access or bypass a site's protections.
 
 ## References
 
 - [OWASP Top 10](https://owasp.org/www-project-top-ten/)
 - [OWASP Secure Headers Project](https://owasp.org/www-project-secure-headers/)
 - [MDN: HTTP Headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers)
+

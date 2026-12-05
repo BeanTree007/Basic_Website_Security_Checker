@@ -35,3 +35,14 @@ class Finding:
             f"Description:\n{self.description}\n\n"
             f"Recommendation:\n{self.recommendation}"
         )
+
+    def to_dict(self) -> dict:
+        """Convert finding to dictionary for JSON serialization."""
+        return {
+            'name': self.name,
+            'severity': self.severity.value,
+            'url': self.url,
+            'description': self.description,
+            'recommendation': self.recommendation,
+        }
+

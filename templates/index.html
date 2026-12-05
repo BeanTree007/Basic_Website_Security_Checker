@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Website Security Scanner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="logo">🛡️ Website Security Scanner</h1>
+                <p class="tagline">Identify common security vulnerabilities in your website</p>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- URL Input Section -->
+            <section class="scan-section">
+                <h2>Start a Security Scan</h2>
+                <form id="scanForm" class="scan-form">
+                    <div class="form-group">
+                        <label for="urlInput">Website URL:</label>
+                        <div class="input-wrapper">
+                            <input 
+                                type="url" 
+                                id="urlInput" 
+                                name="url" 
+                                placeholder="https://example.com"
+                                required
+                                autocomplete="off"
+                            >
+                            <button type="submit" class="btn btn-primary" id="scanButton">
+                                <span class="btn-text">Start Scan</span>
+                                <span class="spinner hidden" id="spinner"></span>
+                            </button>
+                        </div>
+                        <small class="form-hint">Enter the full URL including http:// or https://</small>
+                    </div>
+
+                    <!-- Advanced Options (collapsed) -->
+                    <details class="advanced-options">
+                        <summary>Advanced Options</summary>
+                        <div class="options-grid">
+                            <div class="form-group">
+                                <label for="maxDepth">Max Link Depth:</label>
+                                <input 
+                                    type="number" 
+                                    id="maxDepth" 
+                                    name="max_depth" 
+                                    value="2" 
+                                    min="1" 
+                                    max="5"
+                                >
+                                <small>How many levels of links to follow</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="timeout">Timeout (seconds):</label>
+                                <input 
+                                    type="number" 
+                                    id="timeout" 
+                                    name="timeout" 
+                                    value="10" 
+                                    min="1" 
+                                    max="60"
+                                >
+                                <small>Seconds to wait for response</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="maxPages">Max Pages:</label>
+                                <input 
+                                    type="number" 
+                                    id="maxPages" 
+                                    name="max_pages" 
+                                    value="50" 
+                                    min="1" 
+                                    max="500"
+                                >
+                                <small>Maximum pages to scan</small>
+                            </div>
+                        </div>
+                    </details>
+                </form>
+
+                <!-- Error Message Display -->
+                <div id="errorMessage" class="alert alert-error hidden"></div>
+            </section>
+
+            <!-- Info Section -->
+            <section class="info-section">
+                <h2>Supported Security Checks</h2>
+                <div class="checks-grid">
+                    <div class="check-card">
+                        <h3>🔐 Security Headers</h3>
+                        <p>Detects missing HTTP security headers such as CSP, X-Frame-Options, and HSTS.</p>
+                    </div>
+
+                    <div class="check-card">
+                        <h3>🍪 Cookie Security</h3>
+                        <p>Analyzes cookies for missing security attributes like HttpOnly, Secure, and SameSite.</p>
+                    </div>
+
+                    <div class="check-card">
+                        <h3>📁 Sensitive Files</h3>
+                        <p>Safely tests for exposure of common sensitive files and directories (.env, .git, etc).</p>
+                    </div>
+
+                    <div class="check-card">
+                        <h3>🌐 CORS Configuration</h3>
+                        <p>Detects overly permissive Cross-Origin Resource Sharing configurations.</p>
+                    </div>
+
+                    <div class="check-card">
+                        <h3>🔀 Directory Traversal</h3>
+                        <p>Detects potential directory traversal vulnerabilities with high confidence.</p>
+                    </div>
+
+                    <div class="check-card">
+                        <h3>⚠️ Reflected XSS</h3>
+                        <p>Identifies reflected Cross-Site Scripting vulnerabilities through parameter testing.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- How It Works Section -->
+            <section class="how-it-works">
+                <h2>How It Works</h2>
+                <div class="steps">
+                    <div class="step">
+                        <div class="step-number">1</div>
+                        <h3>Enter URL</h3>
+                        <p>Provide the website URL you want to scan</p>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <h3>Crawl Website</h3>
+                        <p>Scanner discovers pages and collects URLs</p>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <h3>Run Checks</h3>
+                        <p>Execute all security vulnerability checks</p>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">4</div>
+                        <h3>View Results</h3>
+                        <p>Review findings with detailed explanations</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2024 Website Security Scanner | Portfolio Project</p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

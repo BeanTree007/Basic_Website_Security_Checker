@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scan Results - Website Security Scanner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="logo">🛡️ Website Security Scanner</h1>
+                <p class="tagline">Scan Results</p>
+            </div>
+            <nav class="header-nav">
+                <a href="/" class="btn btn-secondary">← New Scan</a>
+            </nav>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Results Container -->
+            <div id="resultsContainer" class="results-container loading">
+                <!-- Summary Section -->
+                <section class="summary-section">
+                    <div class="summary-content">
+                        <h2>Scan Summary</h2>
+                        <div class="summary-grid">
+                            <div class="summary-item">
+                                <label>Target URL</label>
+                                <code id="targetUrl">-</code>
+                            </div>
+                            <div class="summary-item">
+                                <label>Scan Date</label>
+                                <span id="scanDate">-</span>
+                            </div>
+                            <div class="summary-item">
+                                <label>Total Findings</label>
+                                <span id="totalFindings">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Severity Counts -->
+                <section class="severity-counts">
+                    <h3>Finding Summary by Severity</h3>
+                    <div class="count-grid">
+                        <div class="count-card critical-bg">
+                            <span class="count-label">Critical</span>
+                            <span class="count-value" id="criticalCount">0</span>
+                        </div>
+                        <div class="count-card high-bg">
+                            <span class="count-label">High</span>
+                            <span class="count-value" id="highCount">0</span>
+                        </div>
+                        <div class="count-card medium-bg">
+                            <span class="count-label">Medium</span>
+                            <span class="count-value" id="mediumCount">0</span>
+                        </div>
+                        <div class="count-card low-bg">
+                            <span class="count-label">Low</span>
+                            <span class="count-value" id="lowCount">0</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Severity Explanation -->
+                <section class="severity-explanation">
+                    <h3>Understanding Severity Levels</h3>
+                    <div class="severity-grid">
+                        <div class="severity-item critical">
+                            <strong>Critical</strong>
+                            <p>Severe vulnerabilities requiring immediate remediation to prevent exploitation.</p>
+                        </div>
+                        <div class="severity-item high">
+                            <strong>High</strong>
+                            <p>Issues that may expose sensitive information or create substantial security risk.</p>
+                        </div>
+                        <div class="severity-item medium">
+                            <strong>Medium</strong>
+                            <p>Issues that weaken security and should be addressed in the short term.</p>
+                        </div>
+                        <div class="severity-item low">
+                            <strong>Low</strong>
+                            <p>Minor weaknesses, hardening opportunities, and security best-practice recommendations.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Findings Section -->
+                <section class="findings-section">
+                    <h2>Detailed Findings</h2>
+
+                    <!-- Critical Findings -->
+                    <div id="criticalFindings" class="findings-group hidden">
+                        <h3 class="findings-header critical-header">🔴 Critical Findings</h3>
+                        <div id="criticalList" class="findings-list"></div>
+                    </div>
+
+                    <!-- High Findings -->
+                    <div id="highFindings" class="findings-group hidden">
+                        <h3 class="findings-header high-header">🔴 High Severity Findings</h3>
+                        <div id="highList" class="findings-list"></div>
+                    </div>
+
+                    <!-- Medium Findings -->
+                    <div id="mediumFindings" class="findings-group hidden">
+                        <h3 class="findings-header medium-header">🟠 Medium Severity Findings</h3>
+                        <div id="mediumList" class="findings-list"></div>
+                    </div>
+
+                    <!-- Low Findings -->
+                    <div id="lowFindings" class="findings-group hidden">
+                        <h3 class="findings-header low-header">🟡 Low Severity Findings</h3>
+                        <div id="lowList" class="findings-list"></div>
+                    </div>
+
+                    <!-- No Findings Message -->
+                    <div id="noFindings" class="no-findings hidden">
+                        <h3>No findings detected!</h3>
+                        <p>Congratulations! No security issues were found during this scan.</p>
+                    </div>
+                </section>
+
+                <!-- Report Actions -->
+                <section class="report-actions">
+                    <h3>Download Reports</h3>
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" id="downloadJsonBtn">
+                            📥 Download JSON Report
+                        </button>
+                        <button class="btn btn-primary" id="viewHtmlBtn">
+                            📄 View HTML Report
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Error Message -->
+            <div id="errorContainer" class="error-container hidden">
+                <div class="alert alert-error">
+                    <h3>Scan Failed</h3>
+                    <p id="errorMessage"></p>
+                </div>
+                <div style="text-align: center; margin-top: 20px;">
+                    <a href="/" class="btn btn-secondary">← Back to Home</a>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2024 Website Security Scanner | Portfolio Project</p>
+        </footer>
+    </div>
+
+    <!-- Finding Card Template (for cloning) -->
+    <template id="findingCardTemplate">
+        <div class="finding-card">
+            <div class="finding-header" onclick="this.parentElement.classList.toggle('expanded')">
+                <div class="finding-title-section">
+                    <h4 class="finding-title"></h4>
+                    <span class="expand-icon">▼</span>
+                </div>
+            </div>
+            <div class="finding-content">
+                <div class="finding-url">
+                    <strong>Affected URL:</strong>
+                    <code class="finding-url-value"></code>
+                </div>
+                <div class="finding-section">
+                    <strong>What Was Found</strong>
+                    <p class="finding-description"></p>
+                </div>
+                <div class="finding-section">
+                    <strong>Why It Matters</strong>
+                    <p class="finding-importance"></p>
+                </div>
+                <div class="finding-section">
+                    <strong>How to Fix It</strong>
+                    <p class="finding-recommendation"></p>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

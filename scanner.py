@@ -23,6 +23,36 @@ from models import Finding
 from reports import ReportGenerator
 
 
+def run_security_scan(url: str, max_depth: int = MAX_DEPTH, 
+                     timeout: int = REQUEST_TIMEOUT, 
+                     max_pages: int = MAX_PAGES) -> list[Finding]:
+    """
+    Run a complete security scan on the target URL.
+    
+    This is the main entry point for both CLI and web dashboard.
+    
+    Args:
+        url: Target URL to scan (must include http:// or https://)
+        max_depth: Maximum link depth to crawl
+        timeout: Request timeout in seconds
+        max_pages: Maximum number of pages to discover
+        
+    Returns:
+        List of Finding objects
+        
+    Raises:
+        ValueError: If URL is invalid
+        CrawlError: If crawling fails
+    """
+    # Crawl the website
+    result = crawl(url, max_depth=max_depth, timeout=timeout, max_pages=max_pages)
+    
+    # Run security checks
+    findings = run_security_checks(result.target, result.urls, verbose=False)
+    
+    return findings
+
+
 def non_negative_int(value: str) -> int:
     """Parse a non-negative crawl depth for argparse."""
     try:

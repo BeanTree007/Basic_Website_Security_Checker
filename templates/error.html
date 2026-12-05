@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error - Website Security Scanner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="logo">🛡️ Website Security Scanner</h1>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="error-page">
+                <h1 class="error-code">{{ status_code }}</h1>
+                <h2>{{ message }}</h2>
+                <p>An error occurred while processing your request.</p>
+                <a href="/" class="btn btn-primary">← Return Home</a>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2024 Website Security Scanner | Portfolio Project</p>
+        </footer>
+    </div>
+</body>
+</html>
